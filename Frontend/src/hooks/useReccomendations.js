@@ -14,7 +14,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 
-const BACKEND     = (import.meta.env.VITE_YT_BACKEND_URL || 'http://localhost:3001').replace(/\/$/, '');
+const BACKEND     = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/$/, '');
 const MIN_LISTEN  = 10;   // seconds before a play is logged
 const CACHE_KEY   = 'lb:recommendations';
 const CACHE_TTL   = 30 * 60 * 1000;

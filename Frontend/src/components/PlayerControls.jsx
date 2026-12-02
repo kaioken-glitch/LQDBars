@@ -703,9 +703,24 @@ const CSS = `
 /* Body */
 .pc-exp-body {
   position: relative; z-index: 2;
-  display: flex; flex-direction: column; flex: 1;
+  display: flex; flex-direction: row; align-items: stretch; flex: 1;
   overflow: hidden; min-height: 0;
 }
+.pc-exp-body.queue-open .pc-exp-lyrics-area { padding-right: 320px; }
+
+.pc-exp-art-panel {
+  flex: 0 0 min(30vw, 420px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 18px; padding: 28px clamp(24px, 4vw, 64px);
+}
+.pc-exp-art-image {
+  display: block; width: min(100%, 340px, 42vh); aspect-ratio: 1;
+  border-radius: 18px; object-fit: cover;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.42), 0 0 0 1px rgba(255,255,255,0.12);
+}
+.pc-exp-art-meta { width: min(100%, 340px); min-width: 0; text-align: left; }
+.pc-exp-art-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font: 700 20px 'Syne', sans-serif; }
+.pc-exp-art-artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 5px; color: rgba(255,255,255,0.54); font-size: 13px; }
 
 /* Lyrics area — full width, centered text */
 .pc-exp-lyrics-area {
@@ -719,17 +734,30 @@ const CSS = `
 .pc-exp-lyrics-area .lp-line {
   transform-origin: center center !important;
 }
+@media (max-width: 900px) {
+  .pc-exp-art-panel { flex-basis: 30vw; padding: 20px; }
+  .pc-exp-art-image { width: min(100%, 280px, 34vh); }
+  .pc-exp-art-name { font-size: 16px; }
+}
+@media (max-width: 767px) {
+  .pc-exp-body { flex-direction: column; overflow-y: auto; }
+  .pc-exp-art-panel { flex: 0 0 auto; padding: 18px 20px; gap: 10px; }
+  .pc-exp-art-image { width: min(42vw, 180px); }
+  .pc-exp-art-meta { display: none; }
+  .pc-exp-lyrics-area { min-height: 220px; }
+  .pc-exp-body.queue-open .pc-exp-lyrics-area { padding-right: 0; }
+}
 
 /* Footer: progress + controls */
 .pc-exp-footer {
   position: relative; z-index: 3; flex-shrink: 0;
   display: flex; flex-direction: column; align-items: center; gap: 10px;
-  padding: 14px 40px 22px;
+  padding: 14px clamp(24px, 5vw, 88px) 22px;
   background: rgba(0,0,0,0.24); backdrop-filter: blur(28px);
   border-top: 1px solid rgba(255,255,255,0.07);
 }
 .pc-exp-footer-meta {
-  display: flex; align-items: center; gap: 16px; width: 100%; max-width: 680px;
+  display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%; max-width: 1120px;
 }
 .pc-exp-footer-thumb {
   width: 40px; height: 40px; border-radius: 9px; object-fit: cover; flex-shrink: 0;
@@ -746,8 +774,8 @@ const CSS = `
 .pc-exp-footer-heart:hover { color: #FF4455; transform: scale(1.2); }
 .pc-exp-footer-heart.liked { color: #FF4455; }
 
-.pc-exp-progress { width: 100%; max-width: 680px; }
-.pc-exp-ctrl-row { display: flex; align-items: center; gap: 10px; }
+.pc-exp-progress { width: 100%; max-width: 1120px; }
+.pc-exp-ctrl-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: min(100%, 620px); }
 .pc-exp-ctrl-btn {
   background: none; border: none; cursor: pointer; color: rgba(255,255,255,0.5);
   font-size: 17px; width: 46px; height: 46px; border-radius: 50%;
@@ -776,23 +804,24 @@ const CSS = `
 
 /* Queue panel — floats as overlay on right when open */
 .pc-queue {
-  position: absolute; right: 24px; top: 0; bottom: 0; z-index: 5;
-  width: 300px; flex-shrink: 0;
-  background: rgba(8,8,14,0.82); border: 1px solid rgba(255,255,255,0.09);
-  border-radius: 0; display: flex; flex-direction: column; overflow: hidden;
-  backdrop-filter: blur(32px);
+  position: absolute; right: 24px; top: 14px; bottom: 14px; z-index: 5;
+  width: clamp(280px, 24vw, 360px); flex-shrink: 0;
+  background: rgba(20,22,25,0.76); border: 1px solid rgba(255,255,255,0.13);
+  border-radius: 18px; display: flex; flex-direction: column; overflow: hidden;
+  backdrop-filter: blur(30px) saturate(145%);
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,0.12), 0 18px 48px rgba(0,0,0,0.26);
   animation: slideInRight 0.28s cubic-bezier(0.22,1,0.36,1);
 }
-.pc-queue-header { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 14px; border-bottom: 1px solid rgba(255,255,255,0.07); font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; color: var(--pc-text-1); }
-.pc-queue-list { flex: 1; overflow-y: auto; padding: 8px; }
-.pc-queue-item { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; cursor: pointer; transition: background 0.15s; }
-.pc-queue-item:hover { background: rgba(255,255,255,0.06); }
-.pc-queue-item.active { background: rgba(29,185,84,0.12); }
-.pc-queue-thumb { width: 40px; height: 40px; border-radius: 7px; object-fit: cover; flex-shrink: 0; }
+.pc-queue-header { display: flex; align-items: center; justify-content: space-between; padding: 15px 16px 12px; border-bottom: 1px solid rgba(255,255,255,0.09); font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; color: var(--pc-text-1); }
+.pc-queue-list { flex: 1; overflow-y: auto; padding: 8px 10px 12px; }
+.pc-queue-item { display: flex; align-items: center; gap: 10px; padding: 9px 8px; border: 1px solid transparent; border-bottom-color: rgba(255,255,255,0.055); border-radius: 10px; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.pc-queue-item:hover { background: rgba(255,255,255,0.075); }
+.pc-queue-item.active { background: rgba(255,255,255,0.13); border-color: rgba(255,255,255,0.12); }
+.pc-queue-thumb { width: 42px; height: 42px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
 .pc-queue-meta { flex: 1; min-width: 0; }
-.pc-queue-name { font-size: 13px; font-weight: 600; color: var(--pc-text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pc-queue-artist { font-size: 11px; color: var(--pc-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pc-queue-active-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--pc-green); flex-shrink: 0; }
+.pc-queue-name { font-size: 12px; font-weight: 600; color: var(--pc-text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-queue-artist { font-size: 10px; color: rgba(255,255,255,0.54); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+.pc-queue-active-dot { width: 6px; height: 6px; border-radius: 50%; background: #fff; flex-shrink: 0; box-shadow: 0 0 8px rgba(255,255,255,0.6); }
 
 @keyframes slideInRight { from{opacity:0;transform:translateX(24px)} to{opacity:1;transform:translateX(0)} }
 
@@ -1031,10 +1060,22 @@ export default function PlayerControls() {
         </div>
       </div>
 
-      {/* Body: art left | lyrics right */}
-      <div className="pc-exp-body">
+      {/* Track artwork on the left, lyrics in the main stage */}
+      <div className={`pc-exp-body${showQueue ? ' queue-open' : ''}`}>
 
-        {/* Full-width centered lyrics */}
+        <div className="pc-exp-art-panel">
+          <img
+            src={currentSong.cover || FALLBACK_COVER}
+            alt={currentSong.name}
+            className="pc-exp-art-image"
+            onError={e => { e.target.src = FALLBACK_COVER; }}
+          />
+          <div className="pc-exp-art-meta">
+            <div className="pc-exp-art-name">{currentSong.name}</div>
+            <div className="pc-exp-art-artist">{currentSong.artist}</div>
+          </div>
+        </div>
+
         <div className="pc-exp-lyrics-area">
           <LyricsPanel accentColor={accent} bg="transparent" fontSize="large" />
         </div>
@@ -1060,19 +1101,6 @@ export default function PlayerControls() {
       {/* Footer: progress + controls */}
       <div className="pc-exp-footer">
         <div className="pc-exp-footer-meta">
-          <img
-            src={currentSong.cover || FALLBACK_COVER}
-            alt={currentSong.name}
-            className="pc-exp-footer-thumb"
-            onError={e => { e.target.src = FALLBACK_COVER; }}
-          />
-          <div className="pc-exp-footer-text">
-            <div className="pc-exp-footer-name">{currentSong.name}</div>
-            <div className="pc-exp-footer-artist">{currentSong.artist}</div>
-          </div>
-          <button className={`pc-exp-footer-heart ${liked ? 'liked' : ''}`} onClick={() => setLiked(l => !l)}>
-            <FaHeart />
-          </button>
           <VolumeSlider volume={volume} isMuted={isMuted} onVolume={setVolume} onMute={toggleMute} />
           <span className="pc-track-count">{currentIndex + 1} / {songs.length}</span>
         </div>

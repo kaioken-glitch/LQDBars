@@ -14,7 +14,6 @@ import {
 import { patchSong as apiPatchSong } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { usePlayer } from '../context/PlayerContext';
-import PlayerControls from '../components/PlayerControls';
 import youtubeConverter from '../utils/youtubeConverter';
 import Loader from '../utils/Splashscreen';
 import RadioTile, { RadioDetailView } from '../components/Radiotile';
@@ -1889,7 +1888,7 @@ export default function HomeOnline() {
   useEffect(() => {
     if (!user?.id) return;
     setForYouLoading(true);
-    const BACKEND_URL = import.meta.env.VITE_YT_BACKEND_URL || 'http://localhost:3001';
+    const BACKEND_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/$/, '');
     fetch(`${BACKEND_URL}/api/recommendations/${user.id}?limit=20`)
       .then(r => r.ok ? r.json() : null)
       .then(data => { if (data?.songs?.length) setForYou(data.songs); })
@@ -2228,6 +2227,48 @@ export default function HomeOnline() {
               ))}
             </div>
 
+            {sections.filter(section => section.id === 'trending').map(section => (
+              <section key="trending" className="ho-trending-section">
+                <div className="ho-section-head">
+                  <div className="ho-section-title">
+                    <span className="ho-section-dot" style={{ background: '#1DB954' }} />
+                    <h2>Trending songs</h2>
+                  </div>
+                  <span className="ho-trending-count">{section.items.length} tracks</span>
+                </div>
+                <div className="ho-ranked-list">
+                  {section.items.slice(0, 5).map((item, index) => {
+                    const isActive = isCardActive(item);
+                    const isLoadingTrack = loadingId === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`ho-ranked-row${isActive ? ' active' : ''}`}
+                        onClick={() => playStreamingSong(item)}
+                        aria-label={`Play ${item.name} by ${item.artist}`}
+                      >
+                        <span className="ho-ranked-position">{index + 1}</span>
+                        <img
+                          className="ho-ranked-cover"
+                          src={item.cover}
+                          alt=""
+                          onError={event => { event.currentTarget.style.visibility = 'hidden'; }}
+                        />
+                        <span className="ho-ranked-meta">
+                          <span className="ho-ranked-name">{item.name}</span>
+                          <span className="ho-ranked-artist">{item.artist}</span>
+                        </span>
+                        <span className="ho-ranked-play" aria-hidden="true">
+                          {isLoadingTrack ? <SpinIcon /> : isActive && isPlaying ? <FaPause /> : <FaPlay />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+
             {/* ── ERROR BANNER ── */}
             {errorMsg && (
               <div className="ho-error-banner">
@@ -2387,7 +2428,7 @@ export default function HomeOnline() {
                 accent per genre for plain sections, so scrolling past
                 Rock/Classical/etc. reads as distinct blocks rather than
                 identical rows repeated. */}
-            {sections.map(sec => {
+            {sections.filter(sec => sec.id !== 'trending').map(sec => {
               const accent = sec.badge ? getBadgeAccent(sec.badge) : getGenreAccent(sec.genre);
               const hasSpotlight = !!sec.badge && !sec.loading && sec.items.length > 0;
               const shelfItems = hasSpotlight ? sec.items.slice(1) : sec.items;
@@ -2484,7 +2525,6 @@ export default function HomeOnline() {
           />
         )}
 
-        <PlayerControls />
       </div>
     </>
   );

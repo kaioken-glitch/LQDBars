@@ -1,0 +1,372 @@
+/* ═══════════════════════════════════════════════════════════════════
+   LIQUID BARS — glass.css
+   ───────────────────────────────────────────────────────────────────
+   Vision Pro-style liquid glass, pure CSS (no SVG displacement filter).
+
+   Why no feDisplacementMap?
+   - It only renders in Chromium, and chaining it with backdrop-filter
+     re-rasterises every frame while audio UI is updating.
+   - This version fakes the lens with layered gradients + inset
+     highlights, so it looks the same in Chrome, Safari and Firefox and
+     costs ONE backdrop-filter per big surface.
+
+   Perf rules baked in:
+   - Only 4 surfaces blur: sidebar, main panel, player bar, mobile nav.
+   - Cards, chips, rows and nested items are flat translucent (no blur).
+   - Background is static (no animated layers under the blur).
+   - Mobile drops the big main-panel blur entirely.
+
+   Loaded AFTER index.css and component <style> tags, so selectors are
+   prefixed with `html body` to win on specificity without !important.
+   ═══════════════════════════════════════════════════════════════════ */
+
+:root {
+  --lg-blur: 26px;
+  --lg-sat: 170%;
+  --lg-radius: 22px;
+  --lg-fill: rgba(20, 28, 25, 0.42);
+  --lg-fill-solid: rgba(18, 24, 22, 0.90);
+  --lg-sheen: linear-gradient(135deg, rgba(255,255,255,0.15), rgba(255,255,255,0.04) 36%, rgba(255,255,255,0.015) 64%, rgba(255,255,255,0.09));
+  --lg-edge: rgba(255,255,255,0.14);
+  --lg-spec-hi: rgba(255,255,255,0.42);
+  --lg-spec-lo: rgba(255,255,255,0.10);
+  --lg-glow: rgba(255,255,255,0.06);
+  --lg-item-hover: rgba(255,255,255,0.08);
+  --lg-item-active: rgba(255,255,255,0.15);
+  --lg-shadow: 0 22px 60px rgba(0,0,0,0.38), 0 3px 10px rgba(0,0,0,0.26);
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   THE GLASS RECIPE — shared by the four blurred surfaces
+───────────────────────────────────────────────────────────────── */
+html body .sb-aside,
+html body .lg-main,
+html body .pc-bar,
+html body .pc-empty,
+html body .pc-lyrics-drawer,
+html body .bn-pill,
+html body .pc-mobile-bar {
+  background: var(--lg-sheen), var(--lg-fill);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(1.06);
+          backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(1.06);
+  border: 1px solid var(--lg-edge);
+  box-shadow:
+    inset  1px  1px 0   var(--lg-spec-hi),    /* lit top-left rim   */
+    inset -1px -1px 0   var(--lg-spec-lo),    /* dim bottom-right rim */
+    inset  0    0  24px var(--lg-glow),       /* inner glow         */
+    var(--lg-shadow);
+}
+
+/* Sidebar keeps its own ::before/::after (glow + grain) — repurpose
+   the glow into a specular streak across the top edge. */
+html body .sb-aside {
+  border-radius: var(--lg-radius);
+}
+html body .sb-aside::before {
+  top: 0; left: 8%; width: 84%; height: 1px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.65) 50%, transparent);
+}
+html body .sb-aside:hover {
+  border-color: var(--lg-edge);
+  box-shadow:
+    inset  1px  1px 0   var(--lg-spec-hi),
+    inset -1px -1px 0   var(--lg-spec-lo),
+    inset  0    0  24px var(--lg-glow),
+    var(--lg-shadow);
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   DESKTOP SHELL — main page becomes a glass panel next to the sidebar
+   (sidebar: margin 20 + height 100%-130, so main matches exactly)
+───────────────────────────────────────────────────────────────── */
+@media (min-width: 768px) {
+  html body .lg-main {
+    position: relative;
+    margin: 0;
+    height: 100% !important;
+    border: 0;
+    border-radius: 0;
+    background: #050505;
+    box-shadow: none;
+    overflow: hidden !important;
+  }
+  html body .lg-main::before { display: none; }
+}
+
+/* Mobile: no big blurred panel — saves a full-screen backdrop pass */
+@media (max-width: 767px) {
+  html body .lg-main {
+    background: none;
+    -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+    border: none;
+    box-shadow: none;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   SIDEBAR ITEMS — frosted pill active state (like the Vision Pro rail)
+───────────────────────────────────────────────────────────────── */
+html body .sb-nav-btn,
+html body .sb-settings-btn { border-radius: 9999px; }
+html body .sb-nav-btn:hover,
+html body .sb-settings-btn:hover { background: var(--lg-item-hover); }
+
+html body .sb-nav-btn.active,
+html body .sb-settings-btn.active {
+  background: var(--lg-item-active);
+  box-shadow:
+    inset 1px 1px 0 rgba(255,255,255,0.30),
+    inset 0 0 12px rgba(255,255,255,0.06);
+}
+html body .sb-nav-btn.active::before,
+html body .sb-settings-btn.active::before { display: none; }
+html body .sb-nav-btn::after { display: none; }   /* shine sweep: extra repaint */
+
+html body .sb-footer { border-top-color: rgba(255,255,255,0.10); }
+
+/* Now-playing card: flat glass, never a second blur layer */
+html body .sb-card {
+  background: rgba(255,255,255,0.07);
+  border-color: rgba(255,255,255,0.12);
+  border-radius: 20px;
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,0.22);
+}
+html body .sb-art-wrap { border-radius: 14px; }
+
+/* ─────────────────────────────────────────────────────────────────
+   DESKTOP PLAYER — floating glass pill instead of a full-width bar
+───────────────────────────────────────────────────────────────── */
+@media (min-width: 768px) {
+  html body .pc-bar,
+  html body .pc-empty {
+    width: min(860px, calc(100vw - 360px));
+    left: calc(50% + 117px);
+    right: auto;
+    bottom: 14px;
+    transform: translateX(-50%);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  html body .pc-empty { height: 58px; }
+
+  html body .pc-lyrics-drawer {
+    width: min(860px, calc(100vw - 360px));
+    left: calc(50% + 117px);
+    right: auto;
+    bottom: 94px;
+    transform: translateX(-50%);
+    border-radius: 20px;
+    border-top: 1px solid var(--lg-edge);
+    background: var(--lg-sheen), rgba(14,20,18,0.62);
+  }
+}
+html body .pc-bar-accent-line { opacity: 0.85; }
+html body .pc-bar-track { height: 2px; background: rgba(255,255,255,0.14); }
+html body .pc-bar-inner { min-height: 54px; padding: 6px 16px; gap: 12px; }
+html body .pc-cover-wrap { width: 40px; height: 40px; border-radius: 8px; }
+html body .pc-song-info { gap: 10px; max-width: 280px; }
+html body .pc-ctrl-btn { width: 30px; height: 30px; font-size: 12px; }
+html body .pc-play-btn { width: 38px; height: 38px; font-size: 14px; }
+html body .pc-controls { gap: 3px; }
+html body .pc-right { gap: 7px; }
+html body .pc-volume { min-width: 76px; }
+
+/* ─────────────────────────────────────────────────────────────────
+   MOBILE — floating glass tab bar + mini player
+───────────────────────────────────────────────────────────────── */
+html body .bn-pill {
+  border-radius: 32px;
+  background: var(--lg-sheen), rgba(20,28,25,0.50);
+}
+html body .bn-btn { border-radius: 9999px; }
+html body .bn-btn.bn-active {
+  background: var(--lg-item-active);
+  box-shadow:
+    inset 1px 1px 0 rgba(255,255,255,0.32),
+    inset 0 0 12px rgba(255,255,255,0.06);
+}
+html body .bn-accent-line,
+html body .bn-dot,
+html body .bn-pill::before { display: none; }
+
+html body .pc-mobile-bar {
+  left: 12px;
+  right: 12px;
+  border-radius: 20px;
+  background: var(--lg-sheen), rgba(20,28,25,0.55);
+}
+html body .pc-mobile-inner { gap: 9px; padding: 7px 11px; }
+html body .pc-mobile-cover { width: 38px; height: 38px; border-radius: 8px; }
+html body .pc-mobile-play { width: 36px; height: 36px; }
+
+/* ─────────────────────────────────────────────────────────────────
+   HOME — flat glass for cards / chips / buttons (no extra blur)
+───────────────────────────────────────────────────────────────── */
+html body .ho-hero-card {
+  border-radius: 26px;
+  box-shadow:
+    inset 1px 1px 0 rgba(255,255,255,0.30),
+    inset 0 0 0 1px rgba(255,255,255,0.08),
+    0 14px 34px rgba(0,0,0,0.32);
+}
+html body .ho-tcard-inner {
+  border-radius: 20px;
+  box-shadow:
+    inset 1px 1px 0 rgba(255,255,255,0.22),
+    0 10px 24px rgba(0,0,0,0.28);
+}
+html body .ho-chip {
+  background: rgba(255,255,255,0.09);
+  border-color: rgba(255,255,255,0.14);
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,0.20);
+  color: rgba(255,255,255,0.72);
+}
+html body .ho-chip:hover { background: rgba(255,255,255,0.15); }
+html body .ho-chip.active {
+  background: rgba(255,255,255,0.22);
+  color: #fff;
+  border-color: rgba(255,255,255,0.30);
+  box-shadow:
+    inset 1px 1px 0 rgba(255,255,255,0.45),
+    0 0 18px rgba(29,185,84,0.28);
+}
+html body .ho-search-icon-btn,
+html body .ho-avatar-btn {
+  background: rgba(255,255,255,0.10);
+  border-color: rgba(255,255,255,0.18);
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,0.28);
+}
+html body .ho-greeting-sub { color: rgba(255,255,255,0.55); }
+html body .ho-greeting {
+  font-family: 'Syne', sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+html body .ho-hero { padding-top: 24px; }
+html body .ho-hero-cards { gap: 12px; padding-bottom: 16px; }
+html body .ho-hero-card {
+  width: 360px;
+  height: 142px;
+  border-radius: 14px;
+}
+html body .ho-hero-card-title { font-size: 18px; }
+html body .ho-trending-section { margin: 0 0 28px; }
+html body .ho-ranked-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0 28px;
+}
+html body .ho-ranked-row {
+  display: grid;
+  grid-template-columns: 24px 42px minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 7px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.025);
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+html body .ho-ranked-row:hover,
+html body .ho-ranked-row.active {
+  background: rgba(255,255,255,0.09);
+  border-color: rgba(255,255,255,0.08);
+}
+html body .ho-ranked-position {
+  color: rgba(255,255,255,0.48);
+  font-size: 13px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+html body .ho-ranked-cover {
+  width: 42px;
+  height: 42px;
+  border-radius: 7px;
+  object-fit: cover;
+  background: rgba(255,255,255,0.06);
+}
+html body .ho-ranked-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+html body .ho-ranked-name,
+html body .ho-ranked-artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html body .ho-ranked-name { color: #fff; font-size: 13px; font-weight: 600; }
+html body .ho-ranked-artist { color: rgba(255,255,255,0.55); font-size: 11px; }
+html body .ho-ranked-play {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: rgba(255,255,255,0.82);
+  font-size: 11px;
+}
+html body .ho-ranked-row:hover .ho-ranked-play { background: #fff; color: #111; }
+html body .ho-trending-count { color: rgba(255,255,255,0.42); font-size: 11px; }
+@media (max-width: 767px) {
+  html body .ho-hero-card { width: calc(100vw - 48px); height: 156px; }
+  html body .ho-ranked-list { padding: 0 16px; }
+}
+
+html body .pl-detail-play-pill {
+  color: rgba(255,255,255,0.96);
+  background: var(--lg-sheen), rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.28);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,0.32), 0 10px 28px rgba(0,0,0,0.36);
+}
+html body .pl-detail-play-pill:hover {
+  color: #fff;
+  background: var(--lg-sheen), rgba(255,255,255,0.2);
+  border-color: rgba(255,255,255,0.4);
+}
+html body .pl-detail-play-pill.playing {
+  color: #fff;
+  background: var(--lg-sheen), rgba(29,185,84,0.32);
+  border-color: rgba(120,255,174,0.38);
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   FALLBACKS
+───────────────────────────────────────────────────────────────── */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html body .sb-aside,
+  html body .lg-main,
+  html body .pc-bar,
+  html body .pc-empty,
+  html body .pc-lyrics-drawer,
+  html body .bn-pill,
+  html body .pc-mobile-bar { background: var(--lg-sheen), var(--lg-fill-solid); }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html body .sb-aside,
+  html body .lg-main,
+  html body .pc-bar,
+  html body .pc-empty,
+  html body .pc-lyrics-drawer,
+  html body .bn-pill,
+  html body .pc-mobile-bar {
+    background: var(--lg-fill-solid);
+    -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+  }
+}
