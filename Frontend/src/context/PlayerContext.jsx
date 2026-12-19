@@ -28,6 +28,7 @@ export function PlayerProvider({ children }) {
   const audioRef      = useRef(new Audio());
   const ytRef         = useRef(null);     // single YT player, lives for page lifetime
   const ytReadyRef    = useRef(false);
+  const ytInitializingRef = useRef(false);
   const playerType    = useRef('audio');
   const timerRef      = useRef(null);
   const mountedRef    = useRef(true);
@@ -188,8 +189,10 @@ export function PlayerProvider({ children }) {
     }
 
     const build = () => {
-      if (ytReadyRef.current || !window.YT?.Player) return;
-      ytRef.current = new window.YT.Player('yt-anchor', {
+      if (ytReadyRef.current || ytInitializingRef.current || !window.YT?.Player) return;
+      ytInitializingRef.current = true;
+      let player;
+      player = new window.YT.Player('yt-anchor', {
         width: '2', height: '2',
         playerVars: {
           autoplay: 0, controls: 0, disablekb: 1, fs: 0,
@@ -197,7 +200,15 @@ export function PlayerProvider({ children }) {
           playsinline: 1, origin: window.location.origin,
         },
         events: {
-          onReady: () => {
+          onReady: (event) => {
+            if (ytRef.current !== player) return;
+            ytInitializingRef.current = false;
+            if (typeof event.target?.loadVideoById !== 'function') {
+              ytReadyRef.current = false;
+              console.error('[YT] Player became ready without loadVideoById');
+              return;
+            }
+            ytRef.current = event.target;
             ytReadyRef.current = true;
             startTimer();
           },
@@ -224,6 +235,7 @@ export function PlayerProvider({ children }) {
           },
         },
       });
+      ytRef.current = player;
     };
 
     if (window.YT?.Player) build();
@@ -270,12 +282,20 @@ export function PlayerProvider({ children }) {
       setCurrentTime(0);
       setDuration(0);
 
+      let attempts = 0;
       const load = () => {
-        if (!ytReadyRef.current || !ytRef.current) { setTimeout(load, 80); return; }
+        const player = ytRef.current;
+        if (!ytReadyRef.current || typeof player?.loadVideoById !== 'function') {
+          if (attempts++ < 100) { setTimeout(load, 80); return; }
+          loadingRef.current = false;
+          setIsPlaying(false);
+          console.error('[YT] Player API did not become ready');
+          return;
+        }
         try {
           // loadVideoById auto-plays AND keeps the iOS gesture chain alive.
           // loadingRef stays TRUE until onStateChange PLAYING fires above.
-          ytRef.current.loadVideoById({ videoId, startSeconds: 0 });
+          player.loadVideoById({ videoId, startSeconds: 0 });
         } catch (err) {
           console.error('[YT] loadVideoById:', err);
           loadingRef.current = false;

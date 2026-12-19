@@ -64,6 +64,7 @@ app.use(cors({
   origin: (origin, cb) => {
     const allowed = [
       FRONTEND_URL,
+      'app://liquidbars',          // Electron desktop app
       'http://localhost:5173',
       'http://localhost:3000',
       'http://127.0.0.1:5173',

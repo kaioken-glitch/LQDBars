@@ -17,6 +17,7 @@ import DMPanel from './components/chat/DMPanel';
 import { useDMTarget } from './hooks/dmNavigationStore';
 import SplashScreen from './utils/Splashscreen';
 import './index.css';
+import './Glass.css';
 
 /* ─── Inner App ───────────────────────────────────────────────── */
 function AppInner() {
@@ -112,7 +113,7 @@ function AppInner() {
         width: '100vw',
         height: '100vh',
         overflow: 'hidden',
-        background: 'var(--lb-bg-base, #07080A)',
+          background: 'var(--lb-bg-base, #07080A)',
       }}>
         {/* Content row: Sidebar + Page */}
         <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
@@ -125,7 +126,7 @@ function AppInner() {
           )}
 
           {/* Page */}
-          <div style={{
+          <div className={user ? 'lg-main' : undefined} style={{
             flex: 1, minWidth: 0, height: '100%',
             overflow: 'hidden', display: 'flex', flexDirection: 'column',
           }}>
