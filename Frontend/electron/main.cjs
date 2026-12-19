@@ -6,9 +6,8 @@ const DIST = path.join(__dirname, '..', 'dist');
 const isDev = !!process.env.VITE_DEV;
 
 // Sent as the Referer to YouTube and the YouTube Data API.
-// If your Google API key is restricted to specific websites, change this
-// to your frontend site's URL (with trailing slash).
-const REFERER = 'https://lqdbarsdev.onrender.com/';
+// Matches the deployed web app, so a website-restricted Google API key accepts it.
+const REFERER = 'https://lqdbars.onrender.com/';
 
 protocol.registerSchemesAsPrivileged([
   {
